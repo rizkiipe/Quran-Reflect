@@ -1030,6 +1030,25 @@ function navToast(t){
   e.textContent=t;e.classList.add('on');clearTimeout(NAVT);NAVT=setTimeout(function(){e.classList.remove('on')},1900);
 }
 function navGuard(){try{if(history.state&&history.state.tg===1)return;history.pushState({tg:1},'')}catch(e){}}
+/* Dipanggil dari Android (NavPlugin) setiap kali tombol Kembali ditekan. 'ok' = sudah ditangani halaman, selain itu Android menutup aplikasi. */
+window.navKembali=function(){
+  if(document.body.classList.contains('wg'))return 'x';
+  if(goBack()){window.scrollTo(0,0);return 'ok'}
+  if(Date.now()-NAVLAST<2000)return 'x';
+  NAVLAST=Date.now();navToast('Tekan sekali lagi untuk keluar');return 'ok';
+};
+function navRiwayat(){   // cadangan bila APK belum punya penanganan Kembali sendiri: pakai riwayat peramban
+  try{history.replaceState({tg:0},'')}catch(e){}
+  var pasang=function(){if(!document.body.classList.contains('wg'))navGuard()};
+  /* entri riwayat baru baru dihitung bila halaman sudah disentuh pengguna; karena itu penjaga dipasang setelah sentuhan pertama */
+  ['click','touchend','keydown'].forEach(function(ev){document.addEventListener(ev,pasang,true)});
+  window.addEventListener('popstate',function(e){
+    if(e.state&&e.state.tg===1)return;
+    if(document.body.classList.contains('wg'))return;
+    if(goBack()){window.scrollTo(0,0);navGuard();return}
+    NAVLAST=Date.now();navToast('Tekan sekali lagi untuk keluar');
+  });
+}
 (function(){
   var A=nplug('App');
   if(A&&A.addListener){
@@ -1040,16 +1059,9 @@ function navGuard(){try{if(history.state&&history.state.tg===1)return;history.pu
     })}catch(e){}
     return;
   }
-  /* tanpa plugin App: tangkap tombol/gestur kembali lewat riwayat peramban. Satu entri penjaga selalu ada di atas entri dasar. */
-  try{history.replaceState({tg:0},'')}catch(e){}
-  if(!document.body.classList.contains('wg'))navGuard();
-  window.addEventListener('popstate',function(e){
-    if(e.state&&e.state.tg===1)return;                 // maju ke penjaga, abaikan
-    if(document.body.classList.contains('wg'))return;  // mode widget: biarkan keluar
-    if(goBack()){window.scrollTo(0,0);navGuard();return}
-    NAVLAST=Date.now();navToast('Tekan sekali lagi untuk keluar');   // di Beranda: tekan lagi dalam 2 detik untuk keluar
-    clearTimeout(NAVR);NAVR=setTimeout(navGuard,2100);
-  });
+  var NV=NATIVE?nplug('TadabburNav'):null;
+  if(NV){try{NV.info().then(function(r){if(!(r&&r.kembali))navRiwayat()}).catch(function(){navRiwayat()});return}catch(e){}}
+  navRiwayat();
 })();
 /* ===== Geser kanan-kiri untuk pindah menu: geser ke kiri = menu berikutnya, ke kanan = menu sebelumnya ===== */
 (function(){
