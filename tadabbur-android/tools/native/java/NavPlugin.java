@@ -1,13 +1,16 @@
 package __APPID__;
 
 import android.content.Intent;
+import android.webkit.ValueCallback;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/** Menerima perintah "buka menu tertentu" dari widget (intent extra tadabbur_tab) dan meneruskannya ke JavaScript. */
+/** Menerima perintah "buka menu tertentu" dari widget, dan mengatur tombol Kembali Android: halaman web diberi kesempatan menangani dulu (kembali satu layar), baru aplikasi ditutup. */
 @CapacitorPlugin(name = "TadabburNav")
 public class NavPlugin extends Plugin {
     static final String EXTRA = "tadabbur_tab";
@@ -23,6 +26,49 @@ public class NavPlugin extends Plugin {
             }
         } catch (Exception ignored) {
         }
+        try {
+            if (getActivity() instanceof ComponentActivity) {
+                ((ComponentActivity) getActivity()).getOnBackPressedDispatcher().addCallback(getActivity(), new OnBackPressedCallback(true) {
+                    @Override
+                    public void handleOnBackPressed() {
+                        tanganiKembali();
+                    }
+                });
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Tanyakan ke halaman: true bila halaman sudah menangani (kembali satu layar atau meminta tekan sekali lagi). */
+    private void tanganiKembali() {
+        try {
+            getBridge().getWebView().evaluateJavascript(
+                "(function(){try{return window.navKembali?window.navKembali():'x'}catch(e){return 'x'}})()",
+                new ValueCallback<String>() {
+                    @Override
+                    public void onReceiveValue(String v) {
+                        if (v != null && v.contains("ok")) return;
+                        tutup();
+                    }
+                });
+        } catch (Exception e) {
+            tutup();
+        }
+    }
+
+    private void tutup() {
+        try {
+            getActivity().finish();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Dipakai halaman untuk memastikan APK ini sudah menangani tombol Kembali sendiri. */
+    @PluginMethod
+    public void info(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("kembali", true);
+        call.resolve(r);
     }
 
     /** Aplikasi sudah berjalan lalu widget ditekan. */
