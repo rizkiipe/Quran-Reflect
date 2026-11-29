@@ -41,6 +41,12 @@ for sub in ('layout', 'xml', 'drawable', 'values'):
     for f in os.listdir(os.path.join(native, 'res', sub)):
         shutil.copy(os.path.join(native, 'res', sub, f), os.path.join(dst, f))
 
+sc = os.path.join(main, 'res', 'xml', 'shortcuts.xml')
+if os.path.isfile(sc):
+    t = open(sc, encoding='utf-8').read()
+    if '__APPID__' in t:
+        open(sc, 'w', encoding='utf-8').write(t.replace('__APPID__', app_id))
+
 # 2b) suara adzan: res/raw/adzan.mp3 (waktu biasa) dan res/raw/adzan_subuh.mp3 (khusus Subuh); keduanya opsional
 ADZAN = os.path.isfile(os.path.join(native, 'res', 'raw', 'adzan.mp3'))
 ADZAN_SUBUH = os.path.isfile(os.path.join(native, 'res', 'raw', 'adzan_subuh.mp3'))
@@ -83,6 +89,12 @@ if 'AyatWidget' not in m:
         </receiver>
 '''
     m = re.sub(r'</application>', receiver + '    </application>', m, count=1)
+if 'android.app.shortcuts' not in m and os.path.isfile(os.path.join(native, 'res', 'xml', 'shortcuts.xml')):
+    mm = re.search(r'(<activity\b(?:(?!</activity>).)*?android\.intent\.category\.LAUNCHER(?:(?!</activity>).)*?)(</activity>)', m, re.S)
+    if mm:
+        m = m[:mm.end(1)] + '    <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />\n        ' + m[mm.start(2):]
+    else:
+        print('PERINGATAN: activity peluncur tidak ditemukan di AndroidManifest; pintasan ikon tidak dipasang.')
 if 'MurottalService' not in m and os.path.isfile(os.path.join(native, 'java', 'MurottalService.java')):
     mur = '''
         <receiver android:name=".MurottalReceiver" android:exported="false" />
