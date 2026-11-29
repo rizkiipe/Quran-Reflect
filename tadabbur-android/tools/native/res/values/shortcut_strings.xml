@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_sholat_s">Sholat</string>
+    <string name="sc_sholat_l">Jadwal sholat</string>
+    <string name="sc_kiblat_s">Kiblat</string>
+    <string name="sc_kiblat_l">Arah kiblat</string>
+    <string name="sc_tasbih_s">Tasbih</string>
+    <string name="sc_tasbih_l">Tasbih digital</string>
+    <string name="sc_dzikir_s">Dzikir</string>
+    <string name="sc_dzikir_l">Dzikir pagi dan petang</string>
+</resources>
