@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- pintasan ikon aplikasi (tekan lama ikon). Tujuan dibaca NavPlugin lewat extra tadabbur_tab. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="sholat"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_sholat"
+        android:shortcutShortLabel="@string/sc_sholat_s"
+        android:shortcutLongLabel="@string/sc_sholat_l">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="__APPID__"
+            android:targetClass="__APPID__.MainActivity">
+            <extra android:name="tadabbur_tab" android:value="sholat" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="kiblat"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_kiblat"
+        android:shortcutShortLabel="@string/sc_kiblat_s"
+        android:shortcutLongLabel="@string/sc_kiblat_l">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="__APPID__"
+            android:targetClass="__APPID__.MainActivity">
+            <extra android:name="tadabbur_tab" android:value="kiblat" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="tasbih"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_tasbih"
+        android:shortcutShortLabel="@string/sc_tasbih_s"
+        android:shortcutLongLabel="@string/sc_tasbih_l">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="__APPID__"
+            android:targetClass="__APPID__.MainActivity">
+            <extra android:name="tadabbur_tab" android:value="tasbih" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="dzikir"
+        android:enabled="true"
+        android:icon="@drawable/ic_sc_dzikir"
+        android:shortcutShortLabel="@string/sc_dzikir_s"
+        android:shortcutLongLabel="@string/sc_dzikir_l">
+        <intent
+            android:action="android.intent.action.MAIN"
+            android:targetPackage="__APPID__"
+            android:targetClass="__APPID__.MainActivity">
+            <extra android:name="tadabbur_tab" android:value="dzikir" />
+        </intent>
+    </shortcut>
+</shortcuts>
