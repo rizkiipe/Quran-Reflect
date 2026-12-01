@@ -57,12 +57,12 @@ def segmen(raw):
         if m: tutup(); stack.append(m.group(1)); i = m.end(); continue
         c = raw[i]
         if c == ']':
-            if not stack: raise ValueError("tanda ']' berlebih")
+            if not stack: raise ValueError("tanda ']' berlebih pada posisi %d" % i)
             tutup(); stack.pop(); i += 1; continue
-        if c == '[': raise ValueError("tanda '[' tidak dikenal")
+        if c == '[': raise ValueError("tanda '[' tidak dikenal pada posisi %d" % i)
         buf.append(c); i += 1
     tutup()
-    if stack: raise ValueError('penanda tidak ditutup')
+    if stack: raise ValueError('penanda tidak ditutup (%d terbuka)' % len(stack))
     return segs
 
 
@@ -111,7 +111,7 @@ def olah(j):
         raise ValueError('jumlah surah %s, seharusnya 114' % (len(sur) if sur else 0))
     halaman, nama_ar, kode, ayat_hal, surah_hal, juz_hal = {}, [], set(), [], [], {}
     bsm = skel(BASMALAH)
-    total, prev = 0, 0
+    total, prev, masalah = 0, 0, []
     for n, s in enumerate(sur, 1):
         if s.get('number') != n: raise ValueError('urutan surah salah pada %d' % n)
         ay = s.get('ayahs') or []
@@ -126,7 +126,10 @@ def olah(j):
             raw = a.get('text')
             if not isinstance(raw, str) or not raw.strip(): raise ValueError('surah %d ayat %d: teks kosong' % (n, i))
             try: kata = urai(raw)
-            except ValueError as e: raise ValueError('surah %d ayat %d: penanda tajwid tidak utuh (%s): %r' % (n, i, e, raw))
+            except ValueError as e:
+                mm = re.search(r'posisi (\d+)', str(e)); pos = int(mm.group(1)) if mm else 0
+                masalah.append('surah %d ayat %d: %s | sekitar: %s' % (n, i, e, ascii(raw[max(0, pos - 25):pos + 25])))
+                continue
             if not kata or not re.search('[\u0600-\u06FF]', polos(kata)): raise ValueError('surah %d ayat %d: bukan teks Arab' % (n, i))
             for k in kata:
                 for _, r in k:
@@ -142,6 +145,8 @@ def olah(j):
             if isinstance(juz, int) and juz not in juz_hal: juz_hal[juz] = p
             halaman.setdefault(p, {'p': p, 'j': juz if isinstance(juz, int) else 0, 'v': []})['v'].append(item)
             total += 1
+    if masalah:
+        raise ValueError('penanda tajwid tidak utuh pada %d ayat (maks. 15 ditampilkan):\n  %s' % (len(masalah), '\n  '.join(masalah[:15])))
     if total != 6236: raise ValueError('total ayat %d, seharusnya 6236' % total)
     if sorted(halaman) != list(range(1, 605)): raise ValueError('halaman tidak lengkap: ada %d dari 604' % len(halaman))
     for (s, a), p in JANGKAR.items():
