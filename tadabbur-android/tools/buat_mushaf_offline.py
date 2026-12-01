@@ -107,7 +107,7 @@ def olah(j):
             raw = a.get('text')
             if not isinstance(raw, str) or not raw.strip(): raise ValueError('surah %d ayat %d: teks kosong' % (n, i))
             sisa = MARK.sub('', raw)
-            if '[' in sisa or ']' in sisa: raise ValueError('surah %d ayat %d: penanda tajwid tidak utuh' % (n, i))
+            if '[' in sisa or ']' in sisa: raise ValueError('surah %d ayat %d: penanda tajwid tidak utuh: %r' % (n, i, raw))
             kata = urai(raw)
             if not kata or not re.search('[\u0600-\u06FF]', polos(kata)): raise ValueError('surah %d ayat %d: bukan teks Arab' % (n, i))
             for k in kata:
