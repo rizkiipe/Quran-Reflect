@@ -1,0 +1,42 @@
+name: Buat data mushaf dan font
+
+# Jalankan manual: tab Actions › "Buat data mushaf dan font" › Run workflow. Hanya beberapa menit.
+# Hasil: tadabbur-android/www/mushaf/1.json ... 604.json (+ indeks.json) dan www/fonts/AmiriQuran-Regular.ttf.
+# Disarankan menjalankan "Buat data Quran offline" lebih dulu agar teks mushaf ikut dicocokkan dengannya.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mushaf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Buat data mushaf (604 halaman, terverifikasi)
+        working-directory: tadabbur-android
+        run: python3 tools/buat_mushaf_offline.py
+      - name: Unduh font Amiri Quran (SIL Open Font License)
+        continue-on-error: true
+        working-directory: tadabbur-android
+        run: |
+          mkdir -p www/fonts
+          curl -fsSL -o www/fonts/AmiriQuran-Regular.ttf https://github.com/google/fonts/raw/main/ofl/amiriquran/AmiriQuran-Regular.ttf || { rm -f www/fonts/AmiriQuran-Regular.ttf; exit 1; }
+          test -s www/fonts/AmiriQuran-Regular.ttf
+      - name: Simpan hasil ke repositori
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tadabbur-android/www/mushaf tadabbur-android/www/fonts 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan untuk disimpan"
+          else
+            git commit -m "Data mushaf 604 halaman dan font Amiri Quran"
+            git push
+          fi
