@@ -26,7 +26,7 @@ MARK = re.compile(r'\[([a-z])(?::\d+)?\[([^\]]*)\]')
 
 def skel(t):
     t = re.sub('[\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200C-\u200F]', '', t)
-    t = re.sub('[\u0671\u0623\u0625\u0622]', '\u0627', t).replace('\u0649', '\u064A').replace('\u0629', '\u0647')
+    t = re.sub('[\u0671\u0623\u0625\u0622]', '\u0627', t).replace('\u0649', '\u064A').replace('\u066E', '\u064A').replace('\u0629', '\u0647')
     return re.sub('[^\u0621-\u064A]', '', t)
 
 
@@ -171,7 +171,7 @@ def olah(j):
 def cocokkan_quran(halaman, folder):
     """Bila data offline Al-Qur'an ada, kerangka huruf tiap ayat harus mirip (aturan sama dengan aplikasi)."""
     if not os.path.isdir(folder): print('Catatan: %s tidak ada, pencocokan dengan data offline Al-Qur\'an dilewati.' % folder); return
-    ada = 0
+    ada, beda = 0, []
     for n in range(1, 115):
         pth = os.path.join(folder, '%d.json' % n)
         if not os.path.isfile(pth): continue
@@ -185,7 +185,9 @@ def cocokkan_quran(halaman, folder):
             a, b = skel(x['text']['arab']), skel(polos(urai(peta[i])))
             L = max(len(a), len(b))
             if L and lev(a, b) / L > 0.2:
-                raise ValueError('surah %d ayat %d: teks mushaf tidak cocok dengan data offline Al-Qur\'an' % (n, i))
+                beda.append('surah %d ayat %d: selisih %d/%d | offline=%s | mushaf=%s' % (n, i, lev(a, b), L, ascii(a), ascii(b)))
+    if beda:
+        raise ValueError('teks mushaf tidak cocok dengan data offline Al-Qur\'an pada %d ayat (maks. 10 ditampilkan):\n  %s' % (len(beda), '\n  '.join(beda[:10])))
     print('Pencocokan dengan data offline Al-Qur\'an: %d surah dicek, semua cocok.' % ada)
 
 
