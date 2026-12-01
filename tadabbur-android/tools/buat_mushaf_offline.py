@@ -43,9 +43,10 @@ def lev(a, b):
 
 
 OPEN = re.compile(r'\[([a-z])(?::\d+)?\[')
+BARE = re.compile(r'\[([^\[\]]+)\]')   # penanda tanpa kode aturan, mis. [ٮٰ] (cacat di data sumber)
 
 
-def segmen(raw):
+def segmen(raw, catat=None):
     """Parser penanda tajwid yang mengenal penanda bersarang, mis. [o[X[s[ٱ]\u200c]. Aturan terdalam dipakai."""
     segs, stack, buf, i = [], [], [], 0
 
@@ -56,6 +57,12 @@ def segmen(raw):
         m = OPEN.match(raw, i)
         if m: tutup(); stack.append(m.group(1)); i = m.end(); continue
         c = raw[i]
+        if c == '[':
+            b = BARE.match(raw, i)
+            if b:                                   # kurung tanpa kode aturan: ambil isinya sebagai teks biasa (aturan induk bila ada)
+                buf.append(b.group(1)); i = b.end()
+                if catat is not None: catat.append(b.group(0))
+                continue
         if c == ']':
             if not stack: raise ValueError("tanda ']' berlebih pada posisi %d" % i)
             tutup(); stack.pop(); i += 1; continue
@@ -66,9 +73,9 @@ def segmen(raw):
     return segs
 
 
-def urai(raw):
+def urai(raw, catat=None):
     """Daftar kata, tiap kata berisi potongan (teks, aturan). Penanda bersarang diratakan."""
-    segs = segmen(raw)
+    segs = segmen(raw, catat)
     kata = [[]]
     for t, r in segs:
         for pt in re.split(r'(\s+)', t):
@@ -111,7 +118,7 @@ def olah(j):
         raise ValueError('jumlah surah %s, seharusnya 114' % (len(sur) if sur else 0))
     halaman, nama_ar, kode, ayat_hal, surah_hal, juz_hal = {}, [], set(), [], [], {}
     bsm = skel(BASMALAH)
-    total, prev, masalah = 0, 0, []
+    total, prev, masalah, cacat = 0, 0, [], []
     for n, s in enumerate(sur, 1):
         if s.get('number') != n: raise ValueError('urutan surah salah pada %d' % n)
         ay = s.get('ayahs') or []
@@ -125,12 +132,14 @@ def olah(j):
             prev = p
             raw = a.get('text')
             if not isinstance(raw, str) or not raw.strip(): raise ValueError('surah %d ayat %d: teks kosong' % (n, i))
-            try: kata = urai(raw)
+            cacat_bare = []
+            try: kata = urai(raw, cacat_bare)
             except ValueError as e:
                 mm = re.search(r'posisi (\d+)', str(e)); pos = int(mm.group(1)) if mm else 0
                 masalah.append('surah %d ayat %d: %s | sekitar: %s' % (n, i, e, ascii(raw[max(0, pos - 25):pos + 25])))
                 continue
             if not kata or not re.search('[\u0600-\u06FF]', polos(kata)): raise ValueError('surah %d ayat %d: bukan teks Arab' % (n, i))
+            if cacat_bare: cacat.append('%d:%d %s' % (n, i, ' '.join(ascii(x) for x in cacat_bare)))
             for k in kata:
                 for _, r in k:
                     if r: kode.add(r)
@@ -147,6 +156,8 @@ def olah(j):
             total += 1
     if masalah:
         raise ValueError('penanda tajwid tidak utuh pada %d ayat (maks. 15 ditampilkan):\n  %s' % (len(masalah), '\n  '.join(masalah[:15])))
+    if len(cacat) > 20: raise ValueError('terlalu banyak penanda tanpa kode aturan (%d ayat): %s' % (len(cacat), '; '.join(cacat[:10])))
+    for c in cacat: print('Catatan: penanda tanpa kode aturan diperlakukan sebagai teks biasa di %s' % c, flush=True)
     if total != 6236: raise ValueError('total ayat %d, seharusnya 6236' % total)
     if sorted(halaman) != list(range(1, 605)): raise ValueError('halaman tidak lengkap: ada %d dari 604' % len(halaman))
     for (s, a), p in JANGKAR.items():
