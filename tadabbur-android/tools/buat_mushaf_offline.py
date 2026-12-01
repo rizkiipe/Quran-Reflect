@@ -42,14 +42,33 @@ def lev(a, b):
     return p[-1]
 
 
+OPEN = re.compile(r'\[([a-z])(?::\d+)?\[')
+
+
+def segmen(raw):
+    """Parser penanda tajwid yang mengenal penanda bersarang, mis. [o[X[s[ٱ]\u200c]. Aturan terdalam dipakai."""
+    segs, stack, buf, i = [], [], [], 0
+
+    def tutup():
+        if buf:
+            segs.append((''.join(buf), stack[-1] if stack else None)); del buf[:]
+    while i < len(raw):
+        m = OPEN.match(raw, i)
+        if m: tutup(); stack.append(m.group(1)); i = m.end(); continue
+        c = raw[i]
+        if c == ']':
+            if not stack: raise ValueError("tanda ']' berlebih")
+            tutup(); stack.pop(); i += 1; continue
+        if c == '[': raise ValueError("tanda '[' tidak dikenal")
+        buf.append(c); i += 1
+    tutup()
+    if stack: raise ValueError('penanda tidak ditutup')
+    return segs
+
+
 def urai(raw):
-    """Sama dengan tjParse() di aplikasi: daftar kata, tiap kata berisi potongan (teks, aturan)."""
-    segs, last = [], 0
-    for m in MARK.finditer(raw):
-        if m.start() > last: segs.append((raw[last:m.start()], None))
-        segs.append((m.group(2), m.group(1)))
-        last = m.end()
-    if last < len(raw): segs.append((raw[last:], None))
+    """Daftar kata, tiap kata berisi potongan (teks, aturan). Penanda bersarang diratakan."""
+    segs = segmen(raw)
     kata = [[]]
     for t, r in segs:
         for pt in re.split(r'(\s+)', t):
@@ -106,14 +125,13 @@ def olah(j):
             prev = p
             raw = a.get('text')
             if not isinstance(raw, str) or not raw.strip(): raise ValueError('surah %d ayat %d: teks kosong' % (n, i))
-            sisa = MARK.sub('', raw)
-            if '[' in sisa or ']' in sisa: raise ValueError('surah %d ayat %d: penanda tajwid tidak utuh: %r' % (n, i, raw))
-            kata = urai(raw)
+            try: kata = urai(raw)
+            except ValueError as e: raise ValueError('surah %d ayat %d: penanda tajwid tidak utuh (%s): %r' % (n, i, e, raw))
             if not kata or not re.search('[\u0600-\u06FF]', polos(kata)): raise ValueError('surah %d ayat %d: bukan teks Arab' % (n, i))
             for k in kata:
                 for _, r in k:
                     if r: kode.add(r)
-            item = {'s': n, 'a': i, 't': raw}
+            item = {'s': n, 'a': i, 't': serial(kata)}
             if i == 1 and n not in (1, 9):
                 item['b'] = 1                                   # basmalah dicetak sebagai baris tersendiri
                 if len(kata) > 4 and skel(''.join(t for k in kata[:4] for t, _ in k)) == bsm:
