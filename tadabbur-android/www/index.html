@@ -326,7 +326,7 @@ function tjParse(raw){
 }
 function tjPlain(words){return words.map(function(w){return w.map(function(x){return x.t}).join('')}).join(' ')}
 /* pengaman: kerangka huruf teks tajwid harus mirip ayat di aplikasi, supaya tidak tertukar ayat */
-function skel(t){return String(t).replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200C-\u200F]/g,'').replace(/[\u0671\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/[^\u0621-\u064A]/g,'')}
+function skel(t){return String(t).replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200C-\u200F]/g,'').replace(/[\u0671\u0623\u0625\u0622]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u066E/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/[^\u0621-\u064A]/g,'').replace(/\u0627/g,'')}
 function lev(a,b){var m=a.length,n=b.length;if(!m)return n;if(!n)return m;var p=[],i,j;for(j=0;j<=n;j++)p[j]=j;for(i=1;i<=m;i++){var c=[i];for(j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a.charCodeAt(i-1)===b.charCodeAt(j-1)?0:1));p=c}return p[n]}
 function tjOk(plain,arab){var a=skel(plain),b=skel(arab),L=Math.max(a.length,b.length);return L>0&&lev(a,b)/L<=0.2}
 function tjHtml(words){return words.map(function(w){return w.map(function(x){return x.r&&TJ[x.r]?'<span class="t-'+x.r+'">'+esc(x.t)+'</span>':esc(x.t)}).join('')}).join(' ')}
