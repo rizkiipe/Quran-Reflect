@@ -27,7 +27,8 @@ MARK = re.compile(r'\[([a-z])(?::\d+)?\[([^\]]*)\]')
 def skel(t):
     t = re.sub('[\u0640\u064B-\u065F\u0670\u06D6-\u06ED\u200C-\u200F]', '', t)
     t = re.sub('[\u0671\u0623\u0625\u0622]', '\u0627', t).replace('\u0649', '\u064A').replace('\u066E', '\u064A').replace('\u0629', '\u0647')
-    return re.sub('[^\u0621-\u064A]', '', t)
+    # alif dibuang: ejaan Utsmani memakai alif kecil (ـٰ) yang dibuang di atas, sedangkan ejaan biasa menulis alif penuh
+    return re.sub('[^\u0621-\u064A]', '', t).replace('\u0627', '')
 
 
 def lev(a, b):
