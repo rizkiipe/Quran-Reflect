@@ -140,6 +140,19 @@ bentuk("sh_bg_kotak", '<gradient android:angle="0" android:startColor="#9C4F52" 
 bentuk("sh_sel", '<solid android:color="#22FFFFFF"/>', 9)
 bentuk("sh_sel_on", '<solid android:color="#44FFFFFF"/><stroke android:width="1.5dp" android:color="#FFFFFF"/>', 9)
 
+# latar: 4 tingkat opacity, biasa dan gaya kaca
+def warna(hexrgb, a):
+    return f"#{round(a * 255):02X}{hexrgb}"
+
+for op in (100, 75, 50, 25):
+    k = op / 100
+    for nama, (w1, w2, w3) in {"garis": ("B5651D", "8A6A3A", "2F5D55"), "kotak": ("9C4F52", "C9776A", "A45A5C")}.items():
+        bentuk(f"sh_bg_{nama}_{op}", f'<gradient android:angle="0" android:startColor="{warna(w1, k)}" '
+               f'android:centerColor="{warna(w2, k)}" android:endColor="{warna(w3, k)}"/>', 22)
+    bentuk(f"sh_kaca_{op}", f'<gradient android:angle="315" android:startColor="{warna("FFFFFF", .50 * k)}" '
+           f'android:centerColor="{warna("18222E", .45 * k)}" android:endColor="{warna("FFFFFF", .28 * k)}"/>'
+           f'<stroke android:width="1dp" android:color="{warna("FFFFFF", .35 + .35 * k)}"/>', 26)
+
 JAVA = r'''package __PKG__;
 
 import android.app.AlarmManager;
@@ -216,6 +229,10 @@ public class SholatGaris extends AppWidgetProvider {
                 nx = 0;
                 target = o.getJSONObject("days").getJSONArray(f.format(new Date(now + 86400000L))).getLong(1);
             }
+            int op = o.optInt("op", 100);
+            String latar = (o.optInt("gl") == 1 ? "sh_kaca_" : kotak ? "sh_bg_kotak_" : "sh_bg_garis_") + op;
+            int res = c.getResources().getIdentifier(latar, "drawable", c.getPackageName());
+            if (res != 0) v.setInt(R.id.w_root, "setBackgroundResource", res);
             v.setTextViewText(R.id.w_nama, kotak ? hijriah(o.optInt("hk")) : NAMA[nx] + " " + jam(target));
             if (Build.VERSION.SDK_INT >= 24) {
                 v.setChronometerCountDown(R.id.w_hitung, true);
@@ -285,5 +302,20 @@ for lay in MAIN.glob("res/layout*/widget*.xml"):
     if "sholat" in lay.name or lay.name.startswith("widget_sh_"):
         baru = baru.replace("@font/sh_font", "@font/sh_latin")
     lay.write_text(baru, encoding="utf-8")
+
+# pengaturan tampilan widget di halaman Jadwal sholat
+web = pathlib.Path("www/index.html")
+h = web.read_text(encoding="utf-8")
+if "wg_op" not in h:
+    kartu = r"""+(NATIVE?'<article class="card" style="--c:var(--teal)"><div class="hd"><b>Tampilan widget sholat</b></div><p class="mk"><b>Opacity</b></p><div class="chips">'+[100,75,50,25].map(function(n){return ib('wgop:'+n,n+'%',ls('wg_op',100)===n)}).join('')+'</div><p class="mk"><b>Gaya</b></p><div class="chips">'+ib('wggl:0','Warna',!ls('wg_gl',0))+ib('wggl:1','Kaca',ls('wg_gl',0)===1)+'</div></article>':'')
+   """
+    for lama, baru in [
+        ("hk:ls('hj_kor',0)}", "hk:ls('hj_kor',0),op:ls('wg_op',100),gl:ls('wg_gl',0)}"),
+        ("""+'<p class="note">Waktu dihitung di HP""", kartu + """+'<p class="note">Waktu dihitung di HP"""),
+        ("else if(a.indexOf('w:')===0){", "else if(a.indexOf('wg')===0){var q=a.split(':');sv('wg_'+q[0].slice(2),+q[1]);shSimpanWidget()}\n    else if(a.indexOf('w:')===0){")]:
+        if lama not in h:
+            sys.exit("index.html berbeda dari yang diharapkan: " + lama)
+        h = h.replace(lama, baru, 1)
+    web.write_text(h, encoding="utf-8")
 
 print("2 widget sholat ditambahkan:", PKG)
