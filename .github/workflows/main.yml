@@ -48,6 +48,7 @@ jobs:
             echo "::warning::Secret GOOGLE_SERVICES_JSON kosong. Tombol Masuk Google tidak akan berfungsi."
           fi
       - run: python3 tools/setup_android.py
+      - run: python3 tools/tambah_widget_sholat.py
       - run: npx cap sync android
       - name: Periksa plugin login Google terpasang
         run: |
