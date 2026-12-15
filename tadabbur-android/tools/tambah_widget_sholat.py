@@ -92,29 +92,44 @@ def layout(bg, isi):
             'android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" '
             f'android:gravity="center_vertical" android:padding="10dp" android:background="@drawable/{bg}">{isi}</LinearLayout>\n')
 
-HITUNG = f'<Chronometer android:id="@+id/w_hitung" {C} {PUTIH} android:textSize="18dp" android:textStyle="bold"/>'
-KEPALA = (f'<LinearLayout {W} android:gravity="center_vertical">'
-          + teks("w_nama", 18, 'android:textStyle="bold" android:ellipsize="end"',
-                 'android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"')
-          + HITUNG + '</LinearLayout>')
+HITUNG = f'<Chronometer android:id="@+id/w_hitung" {C} {PUTIH} android:textSize="18dp" android:textStyle="bold" android:includeFontPadding="false"/>'
+SISA = 'android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"'
+RAPAT = 'android:includeFontPadding="false"'
+NAMA = teks("w_nama", 18, f'android:textStyle="bold" {RAPAT}')
 
-garis = KEPALA + teks("w_info", 11, 'android:alpha="0.85"') + f'<LinearLayout {W} android:layout_marginTop="8dp">'
+# Garis Waktu (1x4): nama, lokasi/tanggal, hitung mundur dalam satu baris
+garis = (f'<LinearLayout {W}>' + NAMA
+         + teks("w_info", 11, f'android:alpha="0.85" android:ellipsize="end" android:layout_marginLeft="6dp" android:layout_marginRight="6dp" {RAPAT}', SISA)
+         + HITUNG + f'</LinearLayout><LinearLayout {W}>')
 for i in range(6):
-    garis += (f'<LinearLayout {KOL}><FrameLayout android:layout_width="match_parent" android:layout_height="16dp">'
+    garis += (f'<LinearLayout {KOL}><FrameLayout android:layout_width="match_parent" android:layout_height="12dp">'
               '<ImageView android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center" android:background="#66FFFFFF"/>'
-              + teks(f"w_d{i}", 11, 'android:layout_gravity="center" android:includeFontPadding="false"')
-              + '</FrameLayout>' + teks(f"w_n{i}", 10) + teks(f"w_t{i}", 10, 'android:alpha="0.85"') + '</LinearLayout>')
+              + teks(f"w_d{i}", 11, f'android:layout_gravity="center" {RAPAT}')
+              + '</FrameLayout>' + teks(f"w_n{i}", 10, RAPAT) + teks(f"w_t{i}", 10, f'android:alpha="0.85" {RAPAT}') + '</LinearLayout>')
 garis += '</LinearLayout>'
 
-kotak = KEPALA + f'<LinearLayout {W} android:layout_marginTop="6dp" android:baselineAligned="false">'
+# Kotak (2x4): judul mepet kiri atas, hitung mundur mepet kanan atas, kotak mengisi sisa ruang
+kotak = (f'<LinearLayout {W}>' + teks("w_nama", 18, f'android:textStyle="bold" android:ellipsize="end" {RAPAT}', SISA)
+         + HITUNG + '</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="0dp" '
+         'android:layout_weight="1" android:layout_marginTop="4dp" android:layout_marginBottom="2dp" android:baselineAligned="false">')
 for i in range(6):
-    kotak += (f'<LinearLayout android:id="@+id/w_k{i}" {KOL} android:layout_marginLeft="1dp" android:layout_marginRight="1dp" '
-              'android:paddingTop="3dp" android:paddingBottom="3dp" android:background="@drawable/sh_sel">'
-              + teks(f"w_n{i}", 9) + teks(f"w_i{i}", 15) + teks(f"w_t{i}", 11, 'android:textStyle="bold"') + '</LinearLayout>')
-kotak += '</LinearLayout>'
+    kotak += (f'<LinearLayout android:id="@+id/w_k{i}" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" '
+              'android:orientation="vertical" android:gravity="center" android:layout_marginLeft="1dp" android:layout_marginRight="1dp" android:background="@drawable/sh_sel">'
+              + teks(f"w_n{i}", 11, RAPAT) + teks(f"w_i{i}", 20, RAPAT) + teks(f"w_t{i}", 14, f'android:textStyle="bold" {RAPAT}') + '</LinearLayout>')
+kotak += '</LinearLayout>' + teks("w_sunnah", 11, f'android:gravity="center" {RAPAT}', W)
 
-tulis(MAIN / "res/layout/widget_sh_garis.xml", layout("sh_bg_garis", garis))
-tulis(MAIN / "res/layout/widget_sh_kotak.xml", layout("sh_bg_kotak", kotak))
+def rapikan(isi):
+    return isi.replace("@font/sh_font", "@font/sh_latin")
+
+def pasang(nama, bg, isi, atas):
+    x = layout(bg, rapikan(isi)).replace('android:gravity="center_vertical" android:padding="10dp"',
+        f'android:paddingLeft="10dp" android:paddingRight="10dp" android:paddingTop="{atas}dp" android:paddingBottom="{atas}dp" android:gravity="center_vertical"')
+    tulis(MAIN / f"res/layout/{nama}.xml", x)
+
+# font Latin saja untuk widget sholat: jarak barisnya rapat (tanpa huruf Arab)
+(MAIN / "res/font/sh_latin.ttf").write_bytes(font.read_bytes())
+pasang("widget_sh_garis", "sh_bg_garis", garis, 4)
+pasang("widget_sh_kotak", "sh_bg_kotak", kotak, 6)
 
 def bentuk(nama, isi, r):
     tulis(MAIN / f"res/drawable/{nama}.xml",
@@ -191,6 +206,10 @@ public class SholatGaris extends AppWidgetProvider {
             } else v.setViewVisibility(R.id.w_hitung, View.GONE);
             if (!kotak) v.setTextViewText(R.id.w_info, o.optString("nama") + "  "
                     + new SimpleDateFormat("EEEE, d MMMM", new Locale("id", "ID")).format(new Date(now)));
+            // perkiraan: Isyraq = Terbit + 15 mnt, Istiwa = Dzuhur - 2 mnt, Isfirar = Maghrib - 20 mnt
+            if (kotak) v.setTextViewText(R.id.w_sunnah, "Isyraq " + jam(hari.getLong(2) + 15 * 60000L)
+                    + "   Istiwa " + jam(hari.getLong(3) - 2 * 60000L)
+                    + "   Isfirar " + jam(hari.getLong(5) - 20 * 60000L));
             for (int i = 0; i < 6; i++) {
                 v.setTextViewText(id(c, "w_n" + i), NAMA[i]);
                 v.setTextViewText(id(c, "w_t" + i), jam(hari.getLong(i + 1)));
@@ -217,9 +236,11 @@ tulis(plugin.parent / "SholatKotak.java", f"package {PKG};\n\npublic class Shola
 
 penerima = ""
 for cls, res, label in [("SholatGaris", "garis", "Sholat: Garis Waktu"), ("SholatKotak", "kotak", "Sholat: Kotak Jadwal")]:
+    tinggi, sel, kecil = (40, 1, 40) if res == "garis" else (110, 2, 100)
     tulis(MAIN / f"res/xml/sh_info_{res}.xml",
-          f'<appwidget-provider {NS} android:minWidth="250dp" android:minHeight="110dp" android:minResizeWidth="180dp" android:minResizeHeight="100dp" android:targetCellWidth="4" '
-          f'android:targetCellHeight="2" android:updatePeriodMillis="1800000" android:initialLayout="@layout/widget_sh_{res}" '
+          f'<appwidget-provider {NS} android:minWidth="250dp" android:minHeight="{tinggi}dp" android:targetCellWidth="4" '
+          f'android:targetCellHeight="{sel}" android:minResizeWidth="180dp" android:minResizeHeight="{kecil}dp" '
+          f'android:updatePeriodMillis="1800000" android:initialLayout="@layout/widget_sh_{res}" '
           'android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>\n')
     penerima += (f'<receiver android:name="{PKG}.{cls}" android:label="{label}" android:exported="false">'
                  '<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>'
@@ -241,8 +262,11 @@ for lay in MAIN.glob("res/layout*/widget*.xml"):
     x = lay.read_text(encoding="utf-8")
     baru = re.sub(r"<(TextView|Chronometer|TextClock|Button)\b[^>]*>",
         lambda m: m.group(0) if "android:fontFamily" in m.group(0) and "@font/sh_font" in m.group(0)
+        else m.group(0) if "@font/sh_latin" in m.group(0)
         else re.sub(r'\s+android:fontFamily="[^"]*"', "", m.group(0)).replace(
             "<" + m.group(1), "<" + m.group(1) + ' android:fontFamily="@font/sh_font"', 1), x)
+    if "sholat" in lay.name or lay.name.startswith("widget_sh_"):
+        baru = baru.replace("@font/sh_font", "@font/sh_latin")
     lay.write_text(baru, encoding="utf-8")
 
 print("2 widget sholat ditambahkan:", PKG)
