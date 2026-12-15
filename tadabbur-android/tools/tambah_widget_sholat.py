@@ -111,11 +111,11 @@ garis += '</LinearLayout>'
 # Kotak (2x4): judul mepet kiri atas, hitung mundur mepet kanan atas, kotak mengisi sisa ruang
 kotak = (f'<LinearLayout {W}>' + teks("w_nama", 18, f'android:textStyle="bold" android:ellipsize="end" {RAPAT}', SISA)
          + HITUNG + '</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="0dp" '
-         'android:layout_weight="1" android:layout_marginTop="4dp" android:layout_marginBottom="2dp" android:baselineAligned="false">')
+         'android:layout_weight="1" android:gravity="center_vertical" android:layout_marginTop="4dp" android:layout_marginBottom="2dp" android:baselineAligned="false">')
 for i in range(6):
-    kotak += (f'<LinearLayout android:id="@+id/w_k{i}" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" '
+    kotak += (f'<LinearLayout android:id="@+id/w_k{i}" android:layout_width="0dp" android:layout_height="60dp" android:layout_weight="1" '
               'android:orientation="vertical" android:gravity="center" android:layout_marginLeft="1dp" android:layout_marginRight="1dp" android:background="@drawable/sh_sel">'
-              + teks(f"w_n{i}", 11, RAPAT) + teks(f"w_i{i}", 20, RAPAT) + teks(f"w_t{i}", 14, f'android:textStyle="bold" {RAPAT}') + '</LinearLayout>')
+              + teks(f"w_n{i}", 11, RAPAT) + teks(f"w_i{i}", 17, RAPAT) + teks(f"w_t{i}", 14, f'android:textStyle="bold" {RAPAT}') + '</LinearLayout>')
 kotak += '</LinearLayout>' + teks("w_sunnah", 11, f'android:gravity="center" {RAPAT}', W)
 
 def rapikan(isi):
@@ -179,6 +179,23 @@ public class SholatGaris extends AppWidgetProvider {
         return new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ms));
     }
 
+    static final String[] BULAN = {"Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal",
+            "Jumadil Akhir", "Rajab", "Sya’ban", "Ramadhan", "Syawal", "Dzulqa’dah", "Dzulhijjah"};
+
+    // sama dengan fungsi hjri() di index.html (kalender tabular + koreksi hari)
+    static String hijriah(int koreksi) {
+        java.util.Calendar k = java.util.Calendar.getInstance();
+        int y = k.get(java.util.Calendar.YEAR), mo = k.get(java.util.Calendar.MONTH) + 1, d = k.get(java.util.Calendar.DAY_OF_MONTH);
+        int a = (14 - mo) / 12, yy = y + 4800 - a, mm = mo + 12 * a - 3;
+        int jd = d + (153 * mm + 2) / 5 + 365 * yy + yy / 4 - yy / 100 + yy / 400 - 32045 + koreksi;
+        int l = jd - 1948440 + 10632, n = (l - 1) / 10631;
+        l = l - 10631 * n + 354;
+        int j = ((10985 - l) / 5316) * ((50 * l) / 17719) + (l / 5670) * ((43 * l) / 15238);
+        l = l - ((30 - j) / 15) * ((17719 * j) / 50) - (j / 16) * ((15238 * j) / 43) + 29;
+        int bln = (24 * l) / 709;
+        return (l - (709 * bln) / 24) + " " + BULAN[bln - 1] + " " + (30 * n + j - 30) + " H";
+    }
+
     static void gambar(Context c, Class<?> cls, int layout, boolean kotak) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, cls));
@@ -199,7 +216,7 @@ public class SholatGaris extends AppWidgetProvider {
                 nx = 0;
                 target = o.getJSONObject("days").getJSONArray(f.format(new Date(now + 86400000L))).getLong(1);
             }
-            v.setTextViewText(R.id.w_nama, NAMA[nx] + " " + jam(target));
+            v.setTextViewText(R.id.w_nama, kotak ? hijriah(o.optInt("hk")) : NAMA[nx] + " " + jam(target));
             if (Build.VERSION.SDK_INT >= 24) {
                 v.setChronometerCountDown(R.id.w_hitung, true);
                 v.setChronometer(R.id.w_hitung, SystemClock.elapsedRealtime() + target - now, null, true);
@@ -236,7 +253,7 @@ tulis(plugin.parent / "SholatKotak.java", f"package {PKG};\n\npublic class Shola
 
 penerima = ""
 for cls, res, label in [("SholatGaris", "garis", "Sholat: Garis Waktu"), ("SholatKotak", "kotak", "Sholat: Kotak Jadwal")]:
-    tinggi, sel, kecil = (40, 1, 40) if res == "garis" else (110, 2, 100)
+    tinggi, sel, kecil = (40, 1, 40) if res == "garis" else (110, 2, 115)
     tulis(MAIN / f"res/xml/sh_info_{res}.xml",
           f'<appwidget-provider {NS} android:minWidth="250dp" android:minHeight="{tinggi}dp" android:targetCellWidth="4" '
           f'android:targetCellHeight="{sel}" android:minResizeWidth="180dp" android:minResizeHeight="{kecil}dp" '
