@@ -13,11 +13,76 @@ def tulis(path, isi):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(isi, encoding="utf-8")
 
+# font tetap (Poppins), tidak mengikuti font HP
+font = pathlib.Path(__file__).with_name("sh_font.ttf")
+if not font.exists():
+    sys.exit("sh_font.ttf harus ada di folder yang sama dengan script")
+(MAIN / "res/font").mkdir(parents=True, exist_ok=True)
+(MAIN / "res/font/sh_font.ttf").write_bytes(font.read_bytes())
+
+def gabung_arab(latin, arab, hasil):
+    """Satukan huruf Arab (Amiri Quran) ke dalam font Latin, supaya keduanya terkunci."""
+    try:
+        import fontTools
+    except ImportError:
+        import subprocess
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--break-system-packages", "-q", "fonttools"])
+    import tempfile
+    from fontTools import subset
+    from fontTools.merge import Merger
+    from fontTools.ttLib import TTFont
+    from fontTools.ttLib.scaleUpem import scale_upem
+
+    a = TTFont(arab)
+    o = subset.Options()
+    o.layout_features = ["*"]
+    o.notdef_outline = True
+    o.drop_tables += ["COLR", "CPAL", "SVG", "DSIG", "FFTM", "meta"]
+    sub = subset.Subsetter(o)
+    u = [c for r in [(0x600, 0x6FF), (0x750, 0x77F), (0x8A0, 0x8FF), (0xFB50, 0xFDFF), (0xFE70, 0xFEFF), (0x200C, 0x200F)]
+         for c in range(r[0], r[1] + 1)]
+    sub.populate(unicodes=u + [0x20, 0x25CC])
+    sub.subset(a)
+    scale_upem(a, TTFont(latin)["head"].unitsPerEm)
+    with tempfile.TemporaryDirectory() as d:
+        # Poppins cukup huruf Latin (bagian Devanagari membuat penggabungan gagal)
+        l = TTFont(latin)
+        sl = subset.Subsetter(o)
+        sl.populate(unicodes=list(range(0x20, 0x250)) + list(range(0x2000, 0x2070)))
+        sl.subset(l)
+        # penggabung tidak mendukung "required feature": jadikan fitur biasa
+        for f in (a, l):
+            for tag in ("GSUB", "GPOS"):
+                if tag not in f or not f[tag].table.ScriptList:
+                    continue
+                for rec in f[tag].table.ScriptList.ScriptRecord:
+                    for ls in [rec.Script.DefaultLangSys] + [x.LangSys for x in rec.Script.LangSysRecord]:
+                        if ls and ls.ReqFeatureIndex != 0xFFFF:
+                            ls.FeatureIndex.append(ls.ReqFeatureIndex)
+                            ls.FeatureCount = len(ls.FeatureIndex)
+                            ls.ReqFeatureIndex = 0xFFFF
+        a.save(d + "/a.ttf")
+        l.save(d + "/l.ttf")
+        g = Merger().merge([d + "/l.ttf", d + "/a.ttf"])
+    # ruang atas/bawah mengikuti font tertinggi agar harakat tidak terpotong
+    h, w = g["hhea"], g["OS/2"]
+    h.ascent = w.sTypoAscender = w.usWinAscent = max(h.ascent, a["hhea"].ascent)
+    h.descent = w.sTypoDescender = min(h.descent, a["hhea"].descent)
+    w.usWinDescent = -h.descent
+    g.save(hasil)
+
+amiri = pathlib.Path("www/fonts/AmiriQuran-Regular.ttf")
+try:
+    gabung_arab(font, amiri, MAIN / "res/font/sh_font.ttf")
+    print("Font Arab Amiri Quran digabung")
+except Exception as e:
+    print("::warning::Font Arab gagal digabung, hanya Poppins yang dipakai:", e)
+
 NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
 W = 'android:layout_width="match_parent" android:layout_height="wrap_content"'
 C = 'android:layout_width="wrap_content" android:layout_height="wrap_content"'
 KOL = 'android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center_horizontal"'
-PUTIH = 'android:textColor="#FFFFFF" android:maxLines="1"'
+PUTIH = 'android:textColor="#FFFFFF" android:maxLines="1" android:fontFamily="@font/sh_font"'
 
 def teks(i, size, extra="", dim=C):
     return f'<TextView android:id="@+id/{i}" {dim} {PUTIH} android:textSize="{size}dp" {extra}/>'
@@ -153,7 +218,7 @@ tulis(plugin.parent / "SholatKotak.java", f"package {PKG};\n\npublic class Shola
 penerima = ""
 for cls, res, label in [("SholatGaris", "garis", "Sholat: Garis Waktu"), ("SholatKotak", "kotak", "Sholat: Kotak Jadwal")]:
     tulis(MAIN / f"res/xml/sh_info_{res}.xml",
-          f'<appwidget-provider {NS} android:minWidth="250dp" android:minHeight="110dp" android:targetCellWidth="4" '
+          f'<appwidget-provider {NS} android:minWidth="250dp" android:minHeight="110dp" android:minResizeWidth="180dp" android:minResizeHeight="100dp" android:targetCellWidth="4" '
           f'android:targetCellHeight="2" android:updatePeriodMillis="1800000" android:initialLayout="@layout/widget_sh_{res}" '
           'android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>\n')
     penerima += (f'<receiver android:name="{PKG}.{cls}" android:label="{label}" android:exported="false">'
@@ -171,4 +236,13 @@ if "SholatGaris.updateAll" not in p:
     if tanda not in p:
         sys.exit("Baris SholatWidget.updateAll(c) tidak ditemukan di plugin")
     plugin.write_text(p.replace(tanda, tanda + "\n        SholatGaris.updateAll(c);"))
+# font tetap juga untuk widget lama
+for lay in MAIN.glob("res/layout*/widget*.xml"):
+    x = lay.read_text(encoding="utf-8")
+    baru = re.sub(r"<(TextView|Chronometer|TextClock|Button)\b[^>]*>",
+        lambda m: m.group(0) if "android:fontFamily" in m.group(0) and "@font/sh_font" in m.group(0)
+        else re.sub(r'\s+android:fontFamily="[^"]*"', "", m.group(0)).replace(
+            "<" + m.group(1), "<" + m.group(1) + ' android:fontFamily="@font/sh_font"', 1), x)
+    lay.write_text(baru, encoding="utf-8")
+
 print("2 widget sholat ditambahkan:", PKG)
