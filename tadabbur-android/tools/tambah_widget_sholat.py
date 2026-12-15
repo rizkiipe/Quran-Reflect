@@ -100,12 +100,13 @@ NAMA = teks("w_nama", 18, f'android:textStyle="bold" {RAPAT}')
 # Garis Waktu (1x4): nama, lokasi/tanggal, hitung mundur dalam satu baris
 garis = (f'<LinearLayout {W}>' + NAMA
          + teks("w_info", 11, f'android:alpha="0.85" android:ellipsize="end" android:layout_marginLeft="6dp" android:layout_marginRight="6dp" {RAPAT}', SISA)
-         + HITUNG + f'</LinearLayout><LinearLayout {W}>')
+         + HITUNG + '</LinearLayout>'
+         '<ImageView android:id="@+id/w_track" android:layout_width="match_parent" android:layout_height="14dp" '
+         'android:layout_marginTop="2dp" android:scaleType="fitXY"/>'
+         f'<LinearLayout {W}>')
 for i in range(6):
-    garis += (f'<LinearLayout {KOL}><FrameLayout android:layout_width="match_parent" android:layout_height="12dp">'
-              '<ImageView android:layout_width="match_parent" android:layout_height="2dp" android:layout_gravity="center" android:background="#66FFFFFF"/>'
-              + teks(f"w_d{i}", 11, f'android:layout_gravity="center" {RAPAT}')
-              + '</FrameLayout>' + teks(f"w_n{i}", 10, RAPAT) + teks(f"w_t{i}", 10, f'android:alpha="0.85" {RAPAT}') + '</LinearLayout>')
+    garis += (f'<LinearLayout {KOL}>' + teks(f"w_n{i}", 10, RAPAT)
+              + teks(f"w_t{i}", 10, f'android:alpha="0.85" {RAPAT}') + '</LinearLayout>')
 garis += '</LinearLayout>'
 
 # Kotak (2x4): judul mepet kiri atas, hitung mundur mepet kanan atas, kotak mengisi sisa ruang
@@ -113,9 +114,9 @@ kotak = (f'<LinearLayout {W}>' + teks("w_nama", 18, f'android:textStyle="bold" a
          + HITUNG + '</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="0dp" '
          'android:layout_weight="1" android:gravity="center_vertical" android:layout_marginTop="4dp" android:layout_marginBottom="2dp" android:baselineAligned="false">')
 for i in range(6):
-    kotak += (f'<LinearLayout android:id="@+id/w_k{i}" android:layout_width="0dp" android:layout_height="60dp" android:layout_weight="1" '
+    kotak += (f'<LinearLayout android:id="@+id/w_k{i}" android:layout_width="0dp" android:layout_height="66dp" android:layout_weight="1" '
               'android:orientation="vertical" android:gravity="center" android:layout_marginLeft="1dp" android:layout_marginRight="1dp" android:background="@drawable/sh_sel">'
-              + teks(f"w_n{i}", 11, RAPAT) + teks(f"w_i{i}", 17, RAPAT) + teks(f"w_t{i}", 14, f'android:textStyle="bold" {RAPAT}') + '</LinearLayout>')
+              + teks(f"w_n{i}", 12, RAPAT) + teks(f"w_i{i}", 19, RAPAT) + teks(f"w_t{i}", 15, f'android:textStyle="bold" {RAPAT}') + '</LinearLayout>')
 kotak += '</LinearLayout>' + teks("w_sunnah", 11, f'android:gravity="center" {RAPAT}', W)
 
 def rapikan(isi):
@@ -144,14 +145,14 @@ bentuk("sh_sel_on", '<solid android:color="#44FFFFFF"/><stroke android:width="1.
 def warna(hexrgb, a):
     return f"#{round(a * 255):02X}{hexrgb}"
 
-for op in (100, 75, 50, 25):
+for op in (100, 75, 50, 25, 0):
     k = op / 100
     for nama, (w1, w2, w3) in {"garis": ("B5651D", "8A6A3A", "2F5D55"), "kotak": ("9C4F52", "C9776A", "A45A5C")}.items():
         bentuk(f"sh_bg_{nama}_{op}", f'<gradient android:angle="0" android:startColor="{warna(w1, k)}" '
                f'android:centerColor="{warna(w2, k)}" android:endColor="{warna(w3, k)}"/>', 22)
     bentuk(f"sh_kaca_{op}", f'<gradient android:angle="315" android:startColor="{warna("FFFFFF", .50 * k)}" '
            f'android:centerColor="{warna("18222E", .45 * k)}" android:endColor="{warna("FFFFFF", .28 * k)}"/>'
-           f'<stroke android:width="1dp" android:color="{warna("FFFFFF", .35 + .35 * k)}"/>', 26)
+           + (f'<stroke android:width="1dp" android:color="{warna("FFFFFF", .35 + .35 * k)}"/>' if op else ''), 26)
 
 JAVA = r'''package __PKG__;
 
@@ -178,6 +179,9 @@ public class SholatGaris extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) { updateAll(c); }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, android.os.Bundle o) { updateAll(c); }
 
     static void updateAll(Context c) {
         gambar(c, SholatGaris.class, R.layout.widget_sh_garis, false);
@@ -209,11 +213,41 @@ public class SholatGaris extends AppWidgetProvider {
         return (l - (709 * bln) / 24) + " " + BULAN[bln - 1] + " " + (30 * n + j - 30) + " H";
     }
 
+    /** Jalur garis waktu: titik sholat + penanda yang bergerak mendekati sholat berikutnya. pos: -0.5 (ujung kiri) .. 5 (Isya) .. 5.5 (ujung kanan) */
+    static android.graphics.Bitmap track(Context c, int lebarDp, double pos) {
+        float d = c.getResources().getDisplayMetrics().density;
+        int w = Math.round(lebarDp * d), h = Math.round(14 * d);
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas k = new android.graphics.Canvas(b);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        float cy = h / 2f, slot = w / 6f;
+        float mx = Math.max(6 * d, Math.min(w - 6 * d, (float) ((pos + 0.5) * slot)));
+        p.setStyle(android.graphics.Paint.Style.STROKE);
+        p.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+        p.setStrokeWidth(2 * d);
+        p.setColor(0x66FFFFFF);
+        k.drawLine(2 * d, cy, w - 2 * d, cy, p);
+        p.setStrokeWidth(2.5f * d);
+        p.setColor(0xFFFFFFFF);
+        k.drawLine(2 * d, cy, mx, cy, p);
+        p.setStyle(android.graphics.Paint.Style.FILL);
+        for (int i = 0; i < 6; i++) {
+            p.setColor(i <= pos + 0.001 ? 0xFFFFFFFF : 0xAAFFFFFF);
+            k.drawCircle((i + 0.5f) * slot, cy, 3 * d, p);
+        }
+        p.setColor(0x55FFFFFF);
+        k.drawCircle(mx, cy, 6.5f * d, p);
+        p.setColor(0xFFFFFFFF);
+        k.drawCircle(mx, cy, 4.5f * d, p);
+        return b;
+    }
+
     static void gambar(Context c, Class<?> cls, int layout, boolean kotak) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, cls));
         if (ids.length == 0) return;
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
+        double[] pos = {-9};
         Intent buka = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
         v.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(c, 0, buka, PendingIntent.FLAG_IMMUTABLE));
         try {
@@ -223,12 +257,28 @@ public class SholatGaris extends AppWidgetProvider {
             JSONArray hari = o.getJSONObject("days").getJSONArray(f.format(new Date(now)));
             int nx = -1;
             for (int i = 0; i < 6 && nx < 0; i++) if (hari.getLong(i + 1) > now) nx = i;
+            boolean lewat = nx < 0;
             long target;
             if (nx >= 0) target = hari.getLong(nx + 1);
             else {
                 nx = 0;
                 target = o.getJSONObject("days").getJSONArray(f.format(new Date(now + 86400000L))).getLong(1);
             }
+            double fr;
+            if (lewat) {
+                long a = hari.getLong(6);
+                fr = (double) (now - a) / (target - a);
+                pos[0] = 5 + 0.5 * fr;
+            } else if (nx == 0) {
+                long a = hari.getLong(6) - 86400000L;
+                fr = (double) (now - a) / (hari.getLong(1) - a);
+                pos[0] = -0.5 + 0.5 * fr;
+            } else {
+                long a = hari.getLong(nx), b = hari.getLong(nx + 1);
+                fr = (double) (now - a) / (b - a);
+                pos[0] = (nx - 1) + fr;
+            }
+            pos[0] = Math.max(-0.5, Math.min(5.5, pos[0]));
             int op = o.optInt("op", 100);
             String latar = (o.optInt("gl") == 1 ? "sh_kaca_" : kotak ? "sh_bg_kotak_" : "sh_bg_garis_") + op;
             int res = c.getResources().getIdentifier(latar, "drawable", c.getPackageName());
@@ -250,18 +300,24 @@ public class SholatGaris extends AppWidgetProvider {
                 if (kotak) {
                     v.setTextViewText(id(c, "w_i" + i), IKON[i] + "\uFE0E");
                     v.setInt(id(c, "w_k" + i), "setBackgroundResource", i == nx ? R.drawable.sh_sel_on : R.drawable.sh_sel);
-                } else v.setTextViewText(id(c, "w_d" + i), i == nx ? "\u2B24" : "\u25CF");
+                }
             }
             PendingIntent lagi = PendingIntent.getBroadcast(c, 7, new Intent(c, cls)
                     .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
                     .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
                     PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-            ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.RTC, target + 1000, lagi);
+            ((AlarmManager) c.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.RTC, kotak ? target + 1000 : Math.min(target + 1000, now + 300000L), lagi);
         } catch (Exception e) {
             v.setTextViewText(R.id.w_nama, "Buka aplikasi dulu");
             v.setViewVisibility(R.id.w_hitung, View.GONE);
         }
-        m.updateAppWidget(ids, v);
+        for (int wid : ids) {
+            if (!kotak && pos[0] > -5) {
+                int dp = m.getAppWidgetOptions(wid).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
+                v.setImageViewBitmap(R.id.w_track, track(c, Math.max(120, dp - 20), pos[0]));
+            }
+            m.updateAppWidget(wid, v);
+        }
     }
 }
 '''
@@ -270,7 +326,7 @@ tulis(plugin.parent / "SholatKotak.java", f"package {PKG};\n\npublic class Shola
 
 penerima = ""
 for cls, res, label in [("SholatGaris", "garis", "Sholat: Garis Waktu"), ("SholatKotak", "kotak", "Sholat: Kotak Jadwal")]:
-    tinggi, sel, kecil = (40, 1, 40) if res == "garis" else (110, 2, 115)
+    tinggi, sel, kecil = (40, 1, 40) if res == "garis" else (110, 2, 125)
     tulis(MAIN / f"res/xml/sh_info_{res}.xml",
           f'<appwidget-provider {NS} android:minWidth="250dp" android:minHeight="{tinggi}dp" android:targetCellWidth="4" '
           f'android:targetCellHeight="{sel}" android:minResizeWidth="180dp" android:minResizeHeight="{kecil}dp" '
@@ -307,7 +363,7 @@ for lay in MAIN.glob("res/layout*/widget*.xml"):
 web = pathlib.Path("www/index.html")
 h = web.read_text(encoding="utf-8")
 if "wg_op" not in h:
-    kartu = r"""+(NATIVE?'<article class="card" style="--c:var(--teal)"><div class="hd"><b>Tampilan widget sholat</b></div><p class="mk"><b>Opacity</b></p><div class="chips">'+[100,75,50,25].map(function(n){return ib('wgop:'+n,n+'%',ls('wg_op',100)===n)}).join('')+'</div><p class="mk"><b>Gaya</b></p><div class="chips">'+ib('wggl:0','Warna',!ls('wg_gl',0))+ib('wggl:1','Kaca',ls('wg_gl',0)===1)+'</div></article>':'')
+    kartu = r"""+(NATIVE?'<article class="card" style="--c:var(--teal)"><div class="hd"><b>Tampilan widget sholat</b></div><p class="mk"><b>Opacity</b></p><div class="chips">'+[100,75,50,25,0].map(function(n){return ib('wgop:'+n,n+'%',ls('wg_op',100)===n)}).join('')+'</div><p class="mk"><b>Gaya</b></p><div class="chips">'+ib('wggl:0','Warna',!ls('wg_gl',0))+ib('wggl:1','Kaca',ls('wg_gl',0)===1)+'</div></article>':'')
    """
     for lama, baru in [
         ("hk:ls('hj_kor',0)}", "hk:ls('hj_kor',0),op:ls('wg_op',100),gl:ls('wg_gl',0)}"),
