@@ -129,8 +129,8 @@ def pasang(nama, bg, isi, atas):
 
 # font Latin saja untuk widget sholat: jarak barisnya rapat (tanpa huruf Arab)
 (MAIN / "res/font/sh_latin.ttf").write_bytes(font.read_bytes())
-pasang("widget_sh_garis", "sh_bg_garis", garis, 4)
-pasang("widget_sh_kotak", "sh_bg_kotak", kotak, 6)
+pasang("widget_sh_garis", "sh_kaca_75", garis, 4)
+pasang("widget_sh_kotak", "sh_kaca_75", kotak, 6)
 
 def bentuk(nama, isi, r):
     tulis(MAIN / f"res/drawable/{nama}.xml",
@@ -279,8 +279,8 @@ public class SholatGaris extends AppWidgetProvider {
                 pos[0] = (nx - 1) + fr;
             }
             pos[0] = Math.max(-0.5, Math.min(5.5, pos[0]));
-            int op = o.optInt("op", 100);
-            String latar = (o.optInt("gl") == 1 ? "sh_kaca_" : kotak ? "sh_bg_kotak_" : "sh_bg_garis_") + op;
+            int op = o.optInt("op", 75);
+            String latar = (o.optInt("gl", 1) == 1 ? "sh_kaca_" : kotak ? "sh_bg_kotak_" : "sh_bg_garis_") + op;
             int res = c.getResources().getIdentifier(latar, "drawable", c.getPackageName());
             if (res != 0) v.setInt(R.id.w_root, "setBackgroundResource", res);
             v.setTextViewText(R.id.w_nama, kotak ? hijriah(o.optInt("hk")) : NAMA[nx] + " " + jam(target));
@@ -363,10 +363,10 @@ for lay in MAIN.glob("res/layout*/widget*.xml"):
 web = pathlib.Path("www/index.html")
 h = web.read_text(encoding="utf-8")
 if "wg_op" not in h:
-    kartu = r"""+(NATIVE?'<article class="card" style="--c:var(--teal)"><div class="hd"><b>Tampilan widget sholat</b></div><p class="mk"><b>Opacity</b></p><div class="chips">'+[100,75,50,25,0].map(function(n){return ib('wgop:'+n,n+'%',ls('wg_op',100)===n)}).join('')+'</div><p class="mk"><b>Gaya</b></p><div class="chips">'+ib('wggl:0','Warna',!ls('wg_gl',0))+ib('wggl:1','Kaca',ls('wg_gl',0)===1)+'</div></article>':'')
+    kartu = r"""+(NATIVE?'<article class="card" style="--c:var(--teal)"><div class="hd"><b>Tampilan widget sholat</b></div><p class="mk"><b>Opacity</b></p><div class="chips">'+[100,75,50,25,0].map(function(n){return ib('wgop:'+n,n+'%',ls('wg_op',75)===n)}).join('')+'</div><p class="mk"><b>Gaya</b></p><div class="chips">'+ib('wggl:0','Warna',!ls('wg_gl',1))+ib('wggl:1','Kaca',ls('wg_gl',1)===1)+'</div></article>':'')
    """
     for lama, baru in [
-        ("hk:ls('hj_kor',0)}", "hk:ls('hj_kor',0),op:ls('wg_op',100),gl:ls('wg_gl',0)}"),
+        ("hk:ls('hj_kor',0)}", "hk:ls('hj_kor',0),op:ls('wg_op',75),gl:ls('wg_gl',1)}"),
         ("""+'<p class="note">Waktu dihitung di HP""", kartu + """+'<p class="note">Waktu dihitung di HP"""),
         ("else if(a.indexOf('w:')===0){", "else if(a.indexOf('wg')===0){var q=a.split(':');sv('wg_'+q[0].slice(2),+q[1]);shSimpanWidget()}\n    else if(a.indexOf('w:')===0){")]:
         if lama not in h:
