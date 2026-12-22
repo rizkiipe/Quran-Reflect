@@ -160,6 +160,39 @@ body.mshopen{overflow:hidden}
 .sw{display:inline-block;width:18px;height:18px;border-radius:6px;flex:none}
 .msh-lg{display:flex;align-items:center;gap:12px;width:100%;padding:11px 8px;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 </style>
+<style id="glass">
+/* ===== Tema kaca (hanya tampilan) ===== */
+:root{--g-fill:rgba(255,255,255,.58);--g-edge:rgba(255,255,255,.9);--g-rgb:255,255,255;--g-shine:inset 0 1px 0 #fff;--g-drop:0 14px 30px -18px rgba(16,70,70,.5);--g-a:.495;--g-k:.45;--g-px:8.4px}
+@media (prefers-color-scheme:dark){:root{--g-fill:rgba(30,58,62,.52);--g-edge:rgba(255,255,255,.15);--g-rgb:14,34,38;--g-shine:inset 0 1px 0 rgba(255,255,255,.16);--g-drop:0 14px 34px -18px rgba(0,0,0,.75)}}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(60vmax 45vmax at 0% 8%,color-mix(in srgb,var(--teal) 34%,transparent),transparent 68%),
+ radial-gradient(55vmax 50vmax at 105% 40%,color-mix(in srgb,var(--dusk) 30%,transparent),transparent 68%),
+ radial-gradient(60vmax 45vmax at 15% 105%,color-mix(in srgb,var(--gold) 26%,transparent),transparent 70%)}
+/* kartu: kaca tanpa blur supaya scroll tetap ringan */
+html:root :is(.card,.tile,.rows,.onbc,.grid button,.msh-entry,.chip:not([aria-pressed="true"]),.tjl li){background:linear-gradient(145deg,rgba(255,255,255,.12),transparent 45%),var(--g-fill);border-color:var(--g-edge);box-shadow:var(--g-shine),var(--g-drop)}
+html:root :is(.card,.tile,.rows){border-radius:24px}
+html:root .hero{border:1px solid rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),var(--g-drop)}
+html:root :is(input:not([type=range]),select,textarea){border-color:var(--g-edge)!important;background:var(--g-fill)!important}
+/* menu bawah, pilihan tab, pemutar: kaca buram */
+html:root :is(nav#nav,.seg,#mpbar){background:rgba(var(--g-rgb),var(--g-a));-webkit-backdrop-filter:blur(var(--g-px)) saturate(170%);backdrop-filter:blur(var(--g-px)) saturate(170%);
+ border:1px solid rgba(255,255,255,calc(.15 + var(--g-k) * .3));
+ box-shadow:inset 1.5px 1.5px 1px -1px rgba(255,255,255,calc(var(--g-k) * .95)),inset -1.5px -1.5px 1px -1px rgba(255,255,255,calc(var(--g-k) * .7)),inset 0 0 14px rgba(255,255,255,calc(var(--g-k) * .22)),0 10px 26px -12px rgba(0,0,0,.45)}
+html:root nav#nav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:6px;border-radius:30px;max-width:660px;margin:0 auto}
+html:root nav#nav button{border-radius:24px;padding:5px 2px;text-shadow:0 0 calc(var(--g-k) * 6px) var(--bg);transition:background .2s,transform .12s}
+html:root nav#nav button[aria-current="true"]{background:color-mix(in srgb,var(--teal) 20%,transparent);box-shadow:var(--g-shine)}
+html:root nav#nav button[aria-current="true"] .ni{background:transparent}
+html:root nav#nav button:active{transform:scale(.96)}
+html:root .seg{border-radius:22px}html:root .seg button{border-radius:17px}
+html:root #mpbar{color:var(--ink);border-radius:22px;bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+html:root #mpbar .mpc button{background:color-mix(in srgb,var(--teal) 22%,transparent);color:var(--ink)}
+html:root .appbar{background:rgba(var(--g-rgb),.62);-webkit-backdrop-filter:blur(18px) saturate(170%);backdrop-filter:blur(18px) saturate(170%);border-color:var(--g-edge);border-radius:0 0 24px 24px}
+html:root .mshsc{background:rgba(var(--g-rgb),.82);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border-top:1px solid var(--g-edge);border-radius:28px 28px 0 0}
+/* tampilan widget */
+html:root #wg .card{-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border-radius:32px;margin-top:24px}
+html:root #wg .card::before{display:none}
+/* HP tanpa dukungan blur */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--g-a:.94!important}html:root :is(.appbar,.mshsc){background:var(--card)}}
+</style>
 </head>
 <body>
 <main>
@@ -724,6 +757,9 @@ async function makeImg(S,a,nama){
   }
   if(th>1300)throw new Error('Ayat ini terlalu panjang untuk gambar kunci layar. Coba waktu lain (pagi, siang, atau malam).');
   var y=Math.max(780,Math.round(1420-th/2)),tg=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+  var py=y-130,ph=th+90;c.save();c.beginPath();if(c.roundRect)c.roundRect(50,py,W-100,ph,56);else c.rect(50,py,W-100,ph);
+  var pg=c.createLinearGradient(0,py,W,py+ph);pg.addColorStop(0,'rgba(255,255,255,.20)');pg.addColorStop(.5,'rgba(255,255,255,.07)');pg.addColorStop(1,'rgba(255,255,255,.12)');
+  c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=60;c.shadowOffsetY=24;c.fillStyle=pg;c.fill();c.shadowColor='transparent';c.lineWidth=2;c.strokeStyle='rgba(255,255,255,.4)';c.stroke();c.restore();
   c.textAlign='center';c.direction='ltr';c.fillStyle='#E2AE45';c.font='600 34px Newsreader,Georgia,serif';c.fillText(('TADABBUR '+nama+' · '+tg).toUpperCase(),W/2,y-50);
   c.fillStyle='#fff';c.font='400 '+fa+'px Amiri,"Traditional Arabic",serif';c.direction='rtl';
   ar.forEach(function(l,i){c.fillText(l,W/2,y+i*lh+Math.round(lh*.72))});y+=ar.length*lh+30;
@@ -2547,6 +2583,20 @@ if(NATIVE){var NV=nplug('TadabburNav');if(NV){
 }}
 if(NATIVE)setTimeout(function(){natSync(false)},4000);
 if(NATIVE)setTimeout(function(){cekUpdate(false)},2500);
+</script>
+<script>
+/* pengatur efek kaca: 0% bening, 100% pekat */
+(function(){
+  function get(){try{var v=parseInt(localStorage.getItem('qr_glass'),10);return v>=0&&v<=100?v:55}catch(e){return 55}}
+  function apply(v){var s=document.documentElement.style,o=v/100;s.setProperty('--g-a',(o*0.9).toFixed(3));s.setProperty('--g-k',(1-o).toFixed(2));s.setProperty('--g-px',(1.5+o*12.5).toFixed(1)+'px')}
+  apply(get());
+  var host=document.getElementById('v-simpan');if(!host)return;
+  var d=document.createElement('div');d.className='card';d.style.setProperty('--c','var(--teal)');
+  d.innerHTML='<div class="hd"><b>Efek kaca</b><span></span></div><input type="range" min="0" max="100" step="5" aria-label="Kepekatan kaca" style="width:100%;margin:12px 0 4px;accent-color:var(--teal)"><p class="sub" style="margin:0">0% bening, 100% pekat. Berlaku untuk menu bawah, tab, dan pemutar.</p>';
+  var r=d.querySelector('input'),t=d.querySelector('.hd span');r.value=get();t.textContent=r.value+'%';
+  r.oninput=function(){t.textContent=r.value+'%';apply(+r.value);try{localStorage.setItem('qr_glass',r.value)}catch(e){}};
+  host.appendChild(d);
+})();
 </script>
 </body>
 </html>
