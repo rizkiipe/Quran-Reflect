@@ -110,7 +110,7 @@ public class AyatWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.wg_tr, arti);
         v.setTextViewText(R.id.wg_ref, ref);
 
-        v.setInt(R.id.wg_root, "setBackgroundResource", WidgetTema.latar(cu, tema));
+        v.setInt(R.id.wg_root, "setBackgroundResource", WidgetKaca.latar(context, WidgetTema.latar(cu, tema)));
         v.setTextColor(R.id.wg_slot, WidgetTema.aksen(cu, tema));
         v.setTextColor(R.id.wg_ar, WidgetTema.utama(cu, tema));
         v.setTextColor(R.id.wg_tr, WidgetTema.kedua(cu, tema));

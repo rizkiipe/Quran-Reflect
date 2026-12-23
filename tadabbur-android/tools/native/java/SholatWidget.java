@@ -123,7 +123,7 @@ public class SholatWidget extends AppWidgetProvider {
         String ct = WidgetTema.cuacaTeks(context);
         v.setTextViewText(R.id.sh_cuaca, nama.isEmpty() ? ct : (ct.isEmpty() ? nama : nama + "  \u00B7  " + ct));
         v.setTextViewText(R.id.sh_next, next);
-        v.setInt(R.id.sh_root, "setBackgroundResource", WidgetTema.latar(cu, tema));
+        v.setInt(R.id.sh_root, "setBackgroundResource", WidgetKaca.latar(context, WidgetTema.latar(cu, tema)));
         v.setTextColor(R.id.sh_cuaca, kedua);
         v.setTextColor(R.id.sh_next, utama);
         for (int i = 0; i < 7; i++) {

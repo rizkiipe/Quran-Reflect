@@ -185,7 +185,7 @@ public class HariIniWidget extends AppWidgetProvider {
         int pudar = redup(utama);
 
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_hariini);
-        v.setInt(R.id.hi_root, "setBackgroundResource", latarHi(cu, tema));
+        v.setInt(R.id.hi_root, "setBackgroundResource", WidgetKaca.latar(c, latarHi(cu, tema)));
 
         // tanggal Hijriah
         int[] hj = hijriah(cal, koreksiHijriah(c));
