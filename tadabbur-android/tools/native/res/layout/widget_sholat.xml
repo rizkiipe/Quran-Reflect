@@ -34,6 +34,7 @@
             android:maxLines="1"
             android:ellipsize="end"
             android:textSize="12dp" />
+        <TextView android:id="@+id/kaca_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="8dp" android:paddingRight="2dp" android:includeFontPadding="false" android:text="&#9881;&#65038;" android:contentDescription="Efek kaca" android:textColor="#B3FFFFFF" android:textSize="16dp" />
     </LinearLayout>
 
     <LinearLayout

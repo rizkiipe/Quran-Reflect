@@ -122,6 +122,7 @@ public class AyatWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             v.setOnClickPendingIntent(R.id.wg_root, pi);
         }
+        WidgetKaca.tombol(context, v, WidgetTema.aksen(cu, tema));
         manager.updateAppWidget(id, v);
     }
 }

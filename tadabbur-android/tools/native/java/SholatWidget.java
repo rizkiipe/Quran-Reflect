@@ -141,6 +141,7 @@ public class SholatWidget extends AppWidgetProvider {
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             v.setOnClickPendingIntent(R.id.sh_root, pi);
         }
+        WidgetKaca.tombol(context, v, utama);
         manager.updateAppWidget(id, v);
     }
 }

@@ -284,6 +284,7 @@ public class HariIniWidget extends AppWidgetProvider {
             PendingIntent pi = PendingIntent.getActivity(c, 0, buka, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
             v.setOnClickPendingIntent(R.id.hi_root, pi);
         }
+        WidgetKaca.tombol(c, v, utama);
         m.updateAppWidget(id, v);
     }
 }

@@ -7,14 +7,18 @@
     android:padding="14dp"
     android:background="@drawable/widget_bg">
 
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
     <TextView
         android:id="@+id/wg_slot"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
+        android:layout_weight="1"
         android:layout_height="wrap_content"
         android:textColor="#E2AE45"
         android:textSize="12sp"
         android:textStyle="bold"
         android:text="Tadabbur" />
+        <TextView android:id="@+id/kaca_btn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingLeft="8dp" android:paddingRight="2dp" android:includeFontPadding="false" android:text="&#9881;&#65038;" android:contentDescription="Efek kaca" android:textColor="#B3FFFFFF" android:textSize="16dp" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/wg_ar"

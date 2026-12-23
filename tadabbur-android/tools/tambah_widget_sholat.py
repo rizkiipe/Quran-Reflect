@@ -97,10 +97,12 @@ SISA = 'android:layout_width="0dp" android:layout_height="wrap_content" android:
 RAPAT = 'android:includeFontPadding="false"'
 NAMA = teks("w_nama", 18, f'android:textStyle="bold" {RAPAT}')
 
+GEAR = teks("kaca_btn", 16, 'android:paddingLeft="8dp" android:text="&#9881;&#65038;" android:includeFontPadding="false"')
+
 # Garis Waktu (1x4): nama, lokasi/tanggal, hitung mundur dalam satu baris
 garis = (f'<LinearLayout {W}>' + NAMA
          + teks("w_info", 11, f'android:alpha="0.85" android:ellipsize="end" android:layout_marginLeft="6dp" android:layout_marginRight="6dp" {RAPAT}', SISA)
-         + HITUNG + '</LinearLayout>'
+         + HITUNG + GEAR + '</LinearLayout>'
          '<ImageView android:id="@+id/w_track" android:layout_width="match_parent" android:layout_height="14dp" '
          'android:layout_marginTop="2dp" android:scaleType="fitXY"/>'
          f'<LinearLayout {W}>')
@@ -111,7 +113,7 @@ garis += '</LinearLayout>'
 
 # Kotak (2x4): judul mepet kiri atas, hitung mundur mepet kanan atas, kotak mengisi sisa ruang
 kotak = (f'<LinearLayout {W}>' + teks("w_nama", 18, f'android:textStyle="bold" android:ellipsize="end" {RAPAT}', SISA)
-         + HITUNG + '</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="0dp" '
+         + HITUNG + GEAR + '</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="0dp" '
          'android:layout_weight="1" android:gravity="center_vertical" android:layout_marginTop="4dp" android:layout_marginBottom="2dp" android:baselineAligned="false">')
 for i in range(6):
     kotak += (f'<LinearLayout android:id="@+id/w_k{i}" android:layout_width="0dp" android:layout_height="66dp" android:layout_weight="1" '
@@ -310,6 +312,7 @@ public class SholatGaris extends AppWidgetProvider {
             v.setTextViewText(R.id.w_nama, "Buka aplikasi dulu");
             v.setViewVisibility(R.id.w_hitung, View.GONE);
         }
+        WidgetKaca.tombol(c, v, 0xFFFFFFFF);
         for (int wid : ids) {
             if (!kotak && pos[0] > -5) {
                 int dp = m.getAppWidgetOptions(wid).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300);
