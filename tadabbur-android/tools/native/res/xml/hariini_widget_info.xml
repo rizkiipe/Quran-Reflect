@@ -10,4 +10,5 @@
     android:initialLayout="@layout/widget_hariini"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
+    android:configure="id.tadabbur.harian.KacaActivity" android:widgetFeatures="reconfigurable|configuration_optional"
     android:description="@string/widget_desc_hariini" />
