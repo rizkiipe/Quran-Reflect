@@ -279,8 +279,7 @@ public class SholatGaris extends AppWidgetProvider {
                 pos[0] = (nx - 1) + fr;
             }
             pos[0] = Math.max(-0.5, Math.min(5.5, pos[0]));
-            int op = o.optInt("op", 75);
-            String latar = (o.optInt("gl", 1) == 1 ? "sh_kaca_" : kotak ? "sh_bg_kotak_" : "sh_bg_garis_") + op;
+            String latar = "sh_kaca_" + WidgetKaca.op(c);
             int res = c.getResources().getIdentifier(latar, "drawable", c.getPackageName());
             if (res != 0) v.setInt(R.id.w_root, "setBackgroundResource", res);
             v.setTextViewText(R.id.w_nama, kotak ? hijriah(o.optInt("hk")) : NAMA[nx] + " " + jam(target));
@@ -331,7 +330,8 @@ for cls, res, label in [("SholatGaris", "garis", "Sholat: Garis Waktu"), ("Shola
           f'<appwidget-provider {NS} android:minWidth="250dp" android:minHeight="{tinggi}dp" android:targetCellWidth="4" '
           f'android:targetCellHeight="{sel}" android:minResizeWidth="180dp" android:minResizeHeight="{kecil}dp" '
           f'android:updatePeriodMillis="1800000" android:initialLayout="@layout/widget_sh_{res}" '
-          'android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen"/>\n')
+          'android:resizeMode="horizontal|vertical" android:widgetCategory="home_screen" '
+          f'android:configure="{PKG}.KacaActivity" android:widgetFeatures="reconfigurable|configuration_optional"/>\n')
     penerima += (f'<receiver android:name="{PKG}.{cls}" android:label="{label}" android:exported="false">'
                  '<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>'
                  f'<meta-data android:name="android.appwidget.provider" android:resource="@xml/sh_info_{res}"/></receiver>\n')
@@ -358,20 +358,5 @@ for lay in MAIN.glob("res/layout*/widget*.xml"):
     if "sholat" in lay.name or lay.name.startswith("widget_sh_"):
         baru = baru.replace("@font/sh_font", "@font/sh_latin")
     lay.write_text(baru, encoding="utf-8")
-
-# pengaturan tampilan widget di halaman Jadwal sholat
-web = pathlib.Path("www/index.html")
-h = web.read_text(encoding="utf-8")
-if "wg_op" not in h:
-    kartu = r"""+(NATIVE?'<article class="card" style="--c:var(--teal)"><div class="hd"><b>Tampilan widget sholat</b></div><p class="mk"><b>Opacity</b></p><div class="chips">'+[100,75,50,25,0].map(function(n){return ib('wgop:'+n,n+'%',ls('wg_op',75)===n)}).join('')+'</div><p class="mk"><b>Gaya</b></p><div class="chips">'+ib('wggl:0','Warna',!ls('wg_gl',1))+ib('wggl:1','Kaca',ls('wg_gl',1)===1)+'</div></article>':'')
-   """
-    for lama, baru in [
-        ("hk:ls('hj_kor',0)}", "hk:ls('hj_kor',0),op:ls('wg_op',75),gl:ls('wg_gl',1)}"),
-        ("""+'<p class="note">Waktu dihitung di HP""", kartu + """+'<p class="note">Waktu dihitung di HP"""),
-        ("else if(a.indexOf('w:')===0){", "else if(a.indexOf('wg')===0){var q=a.split(':');sv('wg_'+q[0].slice(2),+q[1]);shSimpanWidget()}\n    else if(a.indexOf('w:')===0){")]:
-        if lama not in h:
-            sys.exit("index.html berbeda dari yang diharapkan: " + lama)
-        h = h.replace(lama, baru, 1)
-    web.write_text(h, encoding="utf-8")
 
 print("2 widget sholat ditambahkan:", PKG)

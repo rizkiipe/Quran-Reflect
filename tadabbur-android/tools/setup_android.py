@@ -121,6 +121,15 @@ if 'SholatWidget' not in m:
         </receiver>
 '''
     m = re.sub(r'</application>', receiver2 + '    </application>', m, count=1)
+if 'KacaActivity' not in m:
+    akt = '''
+        <activity android:name=".KacaActivity" android:exported="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.DeviceDefault.Dialog">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+'''
+    m = re.sub(r'</application>', akt + '    </application>', m, count=1)
 open(mp, 'w', encoding='utf-8').write(m)
 # 3b) FileProvider bawaan Capacitor harus mengizinkan folder cache (tempat APK pembaruan diunduh)
 fp = os.path.join(main, 'res', 'xml', 'file_paths.xml')
